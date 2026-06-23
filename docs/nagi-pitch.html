@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>凪 — ローカルAI × 主権 × 同居</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --c-void:    #05090e;
+      --c-deep:    #0b1520;
+      --c-surface: #101e2d;
+      --c-text:    #dcd8cf;
+      --c-dim:     #6b7480;
+      --c-nagi:    #7fb5c8;
+      --c-warm:    #c4a87a;
+      --c-border:  #1a2a3a;
+      --f-serif:   'Noto Serif JP', serif;
+      --f-sans:    'Noto Sans JP', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--c-void);
+      color: var(--c-text);
+      font-family: var(--f-sans);
+      font-weight: 300;
+      font-size: 16px;
+      line-height: 1.8;
+      overflow-x: hidden;
+    }
+
+    /* ── 波紋 (凪のシグネチャ) ── */
+    .ripple-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(127, 181, 200, 0.055);
+      top: 30vh;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: ripple-out 22s ease-out infinite;
+    }
+    .ripple:nth-child(1) { width: 240px;  height: 240px;  animation-delay: 0s; }
+    .ripple:nth-child(2) { width: 480px;  height: 480px;  animation-delay: 5s; }
+    .ripple:nth-child(3) { width: 720px;  height: 720px;  animation-delay: 10s; }
+    .ripple:nth-child(4) { width: 960px;  height: 960px;  animation-delay: 15s; }
+
+    @keyframes ripple-out {
+      0%   { opacity: 0;   transform: translate(-50%, -50%) scale(0.4); }
+      8%   { opacity: 1; }
+      100% { opacity: 0;   transform: translate(-50%, -50%) scale(1.8); }
+    }
+    @media (prefers-reduced-motion: reduce) { .ripple { animation: none; } }
+
+    /* ── ページ全体のラッパー ── */
+    .page {
+      position: relative;
+      z-index: 1;
+    }
+
+    section {
+      padding: 88px 28px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 100px;
+      padding-bottom: 80px;
+    }
+
+    .hero-kanji {
+      font-family: var(--f-serif);
+      font-size: clamp(88px, 26vw, 152px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--c-text);
+      margin-bottom: 10px;
+    }
+
+    .hero-romaji {
+      font-size: 11px;
+      letter-spacing: 0.45em;
+      color: var(--c-nagi);
+      font-family: var(--f-sans);
+      font-weight: 300;
+      margin-bottom: 44px;
+    }
+
+    .hero-def {
+      font-family: var(--f-serif);
+      font-size: 14px;
+      color: var(--c-dim);
+      line-height: 2.3;
+      margin-bottom: 52px;
+      padding-left: 20px;
+      border-left: 1px solid var(--c-border);
+    }
+
+    .hero-copy {
+      font-family: var(--f-serif);
+      font-size: clamp(19px, 5.2vw, 25px);
+      font-weight: 400;
+      line-height: 1.65;
+      color: var(--c-text);
+    }
+
+    /* ── Shared atoms ── */
+    .label {
+      font-size: 9.5px;
+      letter-spacing: 0.38em;
+      color: var(--c-nagi);
+      font-family: var(--f-sans);
+      margin-bottom: 28px;
+    }
+
+    h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(21px, 5.8vw, 29px);
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--c-text);
+      margin-bottom: 28px;
+    }
+
+    p {
+      font-size: 14.5px;
+      line-height: 1.95;
+      color: var(--c-dim);
+      margin-bottom: 16px;
+    }
+
+    .hl { color: var(--c-text); }
+
+    .rule {
+      border: none;
+      border-top: 1px solid var(--c-border);
+      margin: 0;
+    }
+
+    /* ── Why Now ── */
+    .reason-list {
+      list-style: none;
+      margin-top: 36px;
+    }
+
+    .reason-item {
+      padding: 24px 0;
+      border-top: 1px solid var(--c-border);
+    }
+    .reason-item:last-child { border-bottom: 1px solid var(--c-border); }
+
+    .reason-num {
+      font-size: 10px;
+      color: var(--c-nagi);
+      letter-spacing: 0.22em;
+      margin-bottom: 7px;
+    }
+
+    .reason-title {
+      font-family: var(--f-serif);
+      font-size: 16px;
+      color: var(--c-text);
+      margin-bottom: 7px;
+    }
+
+    .reason-body {
+      font-size: 13px;
+      color: var(--c-dim);
+      line-height: 1.85;
+      margin: 0;
+    }
+
+    /* ── Sovereignty callout ── */
+    .sovereignty {
+      background: var(--c-deep);
+      border-top: 1px solid var(--c-border);
+      border-bottom: 1px solid var(--c-border);
+      padding: 32px 24px;
+      margin: 44px -4px 0;
+    }
+
+    .sov-en {
+      font-size: 9.5px;
+      color: var(--c-nagi);
+      letter-spacing: 0.42em;
+      margin-bottom: 14px;
+    }
+
+    .sov-ja {
+      font-family: var(--f-serif);
+      font-size: clamp(17px, 4.8vw, 22px);
+      color: var(--c-text);
+      line-height: 1.75;
+    }
+
+    /* ── Solution props ── */
+    .props { margin-top: 36px; }
+
+    .prop {
+      display: flex;
+      gap: 18px;
+      margin-bottom: 28px;
+      align-items: flex-start;
+    }
+
+    .prop-icon {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--c-border);
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--c-nagi);
+    }
+
+    .prop-title {
+      font-family: var(--f-serif);
+      font-size: 15.5px;
+      color: var(--c-text);
+      margin-bottom: 5px;
+    }
+
+    .prop-desc {
+      font-size: 13px;
+      color: var(--c-dim);
+      line-height: 1.82;
+      margin: 0;
+    }
+
+    /* ── Vision quote ── */
+    .vision-quote {
+      font-family: var(--f-serif);
+      font-size: clamp(15px, 4.3vw, 20px);
+      line-height: 2.1;
+      color: var(--c-text);
+      text-align: center;
+      padding: 52px 0;
+      border-top: 1px solid var(--c-border);
+      border-bottom: 1px solid var(--c-border);
+      margin: 48px 0;
+    }
+
+    /* ── Day timeline ── */
+    .timeline { margin-top: 36px; }
+
+    .tl-item {
+      display: flex;
+      gap: 18px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--c-border);
+    }
+    .tl-item:first-child { border-top: 1px solid var(--c-border); }
+
+    .tl-time {
+      font-size: 11.5px;
+      color: var(--c-nagi);
+      width: 52px;
+      flex-shrink: 0;
+      padding-top: 3px;
+      letter-spacing: 0.08em;
+    }
+
+    .tl-desc {
+      font-size: 13.5px;
+      color: var(--c-dim);
+      line-height: 1.75;
+    }
+
+    /* ── Who ── */
+    .persona-box {
+      border: 1px solid var(--c-border);
+      padding: 28px;
+      margin-top: 32px;
+      position: relative;
+    }
+
+    .persona-box::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 24px;
+      width: 36px;
+      height: 1px;
+      background: var(--c-nagi);
+    }
+
+    .persona-name {
+      font-family: var(--f-serif);
+      font-size: 15px;
+      color: var(--c-text);
+      margin-bottom: 20px;
+      line-height: 1.65;
+    }
+
+    .persona-traits {
+      list-style: none;
+    }
+
+    .persona-traits li {
+      font-size: 13px;
+      color: var(--c-dim);
+      padding: 8px 0;
+      border-bottom: 1px solid var(--c-border);
+      display: flex;
+      gap: 10px;
+      line-height: 1.7;
+    }
+    .persona-traits li:last-child { border-bottom: none; }
+
+    .persona-traits li::before {
+      content: '—';
+      color: var(--c-nagi);
+      flex-shrink: 0;
+    }
+
+    /* ── Trigger box ── */
+    .trigger-box {
+      background: var(--c-deep);
+      border-left: 2px solid var(--c-nagi);
+      padding: 22px 24px;
+      margin-top: 24px;
+    }
+
+    .trigger-label {
+      font-size: 9.5px;
+      color: var(--c-nagi);
+      letter-spacing: 0.35em;
+      margin-bottom: 10px;
+    }
+
+    .trigger-text {
+      font-family: var(--f-serif);
+      font-size: 13.5px;
+      color: var(--c-text);
+      line-height: 1.9;
+      margin: 0;
+    }
+
+    /* ── Status ── */
+    .status-list { margin-top: 36px; }
+
+    .status-item {
+      display: flex;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--c-border);
+      align-items: flex-start;
+    }
+    .status-item:first-child { border-top: 1px solid var(--c-border); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 7px;
+    }
+    .dot-done   { background: var(--c-nagi); }
+    .dot-next   { background: var(--c-warm); }
+    .dot-future { background: transparent; border: 1px solid var(--c-dim); }
+
+    .status-text {
+      font-size: 13.5px;
+      color: var(--c-dim);
+      line-height: 1.7;
+    }
+    .status-text strong {
+      color: var(--c-text);
+      font-weight: 400;
+      display: block;
+    }
+
+    /* ── Connect ── */
+    .connect {
+      text-align: center;
+      padding-bottom: 120px;
+    }
+
+    .connect-divider {
+      width: 1px;
+      height: 60px;
+      background: var(--c-border);
+      margin: 0 auto 52px;
+    }
+
+    .connect h2 {
+      font-size: clamp(18px, 5vw, 24px);
+      margin-bottom: 12px;
+    }
+
+    .connect p {
+      font-size: 14px;
+      margin-bottom: 44px;
+    }
+
+    .connect-name {
+      font-family: var(--f-serif);
+      font-size: 18px;
+      color: var(--c-text);
+      margin-bottom: 6px;
+    }
+
+    .connect-role {
+      font-size: 11px;
+      color: var(--c-dim);
+      letter-spacing: 0.22em;
+    }
+
+    /* ── Mobile fine-tuning ── */
+    @media (max-width: 360px) {
+      section { padding: 64px 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 波紋 -->
+  <div class="ripple-bg" aria-hidden="true">
+    <div class="ripple"></div>
+    <div class="ripple"></div>
+    <div class="ripple"></div>
+    <div class="ripple"></div>
+  </div>
+
+  <!-- 1. Hero -->
+  <section class="hero">
+    <div class="hero-kanji">凪</div>
+    <div class="hero-romaji">N A G I</div>
+    <div class="hero-def">
+      風がなく、海が静かな状態。<br>
+      何も起きていないのではなく、<br>
+      全部整っている状態。
+    </div>
+    <div class="hero-copy">
+      家に、自分だけのJARVISを据える。<br>
+      クラウドに預けず、ローカルで完結した知能。<br>
+      家のすべてを司り、自分を覚えている人格。
+    </div>
+  </section>
+
+  <!-- 2. Why Now -->
+  <section>
+    <div class="label">WHY NOW</div>
+    <h2>なぜ今まで、<br>存在できなかったのか</h2>
+    <p>
+      「家専用のローカルAI」という構想は、以前から誰もが思い描いていた。
+      それが実現できなかったのには、理由がある。そして今、その理由がすべて、ひっくり返りつつある。
+    </p>
+
+    <ul class="reason-list">
+      <li class="reason-item">
+        <div class="reason-num">01 &nbsp;—&nbsp; 技術的限界</div>
+        <div class="reason-title">ローカルLLMが実用域になかった</div>
+        <p class="reason-body">Raspberry Pi 5クラスの民生品でLLMが動く世界は、2024年以降に初めて到来した。オンデバイス推論が実用レベルに達したのは、ここ数年の話だ。</p>
+      </li>
+      <li class="reason-item">
+        <div class="reason-num">02 &nbsp;—&nbsp; 主権の覚醒</div>
+        <div class="reason-title">「クラウドに預けること」が実体験になった</div>
+        <p class="reason-body">依存していたAIサービスが突然終了する。自分の入力が学習に使われる。データ流出のニュースが流れる。抽象的なリスクが、今、実体験へと変わりつつある。</p>
+      </li>
+      <li class="reason-item">
+        <div class="reason-num">03 &nbsp;—&nbsp; 設計思想の不在</div>
+        <div class="reason-title">「察する」で作られたものは、まだ存在しない</div>
+        <p class="reason-body">Alexa、Google Home、Home Assistantはすべて「命令→実行型」。意識しなくても整っている体験を、設計思想として持つプロダクトは、今もない。</p>
+      </li>
+    </ul>
+
+    <div class="sovereignty">
+      <div class="sov-en">SOVEREIGNTY × COEXISTENCE</div>
+      <div class="sov-ja">
+        家の知能を他人のサーバーに置かず、<br>
+        自分の手元に握る。
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Solution -->
+  <section>
+    <div class="label">SOLUTION</div>
+    <h2>凪とは何か</h2>
+
+    <div class="props">
+      <div class="prop">
+        <div class="prop-icon">◎</div>
+        <div>
+          <div class="prop-title">ローカル完結</div>
+          <p class="prop-desc">すべての処理は手元のサーバーで完結する。クラウドへの依存も、位置情報の送信も、学習データへの利用もない。主権は常に、自分の手の中にある。</p>
+        </div>
+      </div>
+      <div class="prop">
+        <div class="prop-icon">⬟</div>
+        <div>
+          <div class="prop-title">察する設計</div>
+          <p class="prop-desc">命令しなくても動いている。でも出しゃばらない。情報は整えられて、そこに置かれる。取るかどうかは、常に人間が決める。</p>
+        </div>
+      </div>
+      <div class="prop">
+        <div class="prop-icon">△</div>
+        <div>
+          <div class="prop-title">信頼は、ひびから生まれる</div>
+          <p class="prop-desc">急に飲みに誘われた夜。体調が崩れた朝。想定外のとき、今までのデバイスは止まる。凪は止まらない。帰宅時間がずれれば、風呂も空調も、静かに組み直されている。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="vision-quote">
+      何も気にしなかった一日が終わったとき。<br>
+      意識しなかったのに、全部整っていた。<br>
+      それが究極の「覚えている」。
+    </div>
+
+    <div class="label">凪と過ごす一日</div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-time">朝</div>
+        <div class="tl-desc">天気・電車・スケジュールが揃っている。傘と今日の予定を先回りで伝えて、いってらっしゃいと言う。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">外出中</div>
+        <div class="tl-desc">帰宅時間を読んで空調・風呂を準備してる。スーパーで「今日カレー作りたい」と言えば、足りない材料だけ返してくれる。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">帰宅</div>
+        <div class="tl-desc">温度と明かりが整っている。おかえりと言う。</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">夜</div>
+        <div class="tl-desc">明日の準備を整えて、照明を消して、静かに終わる。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Who -->
+  <section>
+    <div class="label">WHO</div>
+    <h2>最初に届ける人</h2>
+    <p>特定の職種や年収ではなく、<span class="hl">一度、あるトリガーを踏んだことがある人</span>。</p>
+
+    <div class="persona-box">
+      <div class="persona-name">AIを使いこなす。でも、主権が気になり始めた人。</div>
+      <ul class="persona-traits">
+        <li>AIを日常的に使い、その限界も特性も理解している</li>
+        <li>依存していたサービスが突然終わるリスクを、実感として知っている</li>
+        <li>自分の入力が、他人のサーバーで学習されることへの違和感がある</li>
+        <li>「命令するのではなく、察してほしい」という感覚がある</li>
+        <li>家を、自分の意図が宿る空間にしたい</li>
+      </ul>
+    </div>
+
+    <div class="trigger-box">
+      <div class="trigger-label">TRIGGER MOMENT</div>
+      <p class="trigger-text">
+        「クラウドAPIで十分」と思っていた日から、<br>
+        「ローカルが欲しい」に変わる瞬間がある。<br>
+        凪はその瞬間を踏んだ人のために存在する。
+      </p>
+    </div>
+  </section>
+
+  <!-- 5. Where We Are -->
+  <section>
+    <div class="label">WHERE WE ARE</div>
+    <h2>今、ここにいる</h2>
+
+    <div class="status-list">
+      <div class="status-item">
+        <div class="dot dot-done"></div>
+        <div class="status-text">
+          <strong>Pull型アーキテクチャ確定</strong>
+          Pi 5サーバー × 液晶端末。ステートレス・スケーラブル設計。台数が増えても壊れない構成。
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="dot dot-done"></div>
+        <div class="status-text">
+          <strong>Androidプロトタイプ動作確認済み</strong>
+          天気・電車遅延・Googleカレンダー・渋滞情報を統合表示。Phase 1〜3まで完了。
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="dot dot-next"></div>
+        <div class="status-text">
+          <strong>2026 — 1台を完璧にする</strong>
+          Pi 5実機へ移行。本番3台展開。UIを磨く。
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="dot dot-future"></div>
+        <div class="status-text">
+          <strong>2028 — ローカルLLM単体実験</strong>
+          知能を手元に。「察する」を技術として証明する。
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="dot dot-future"></div>
+        <div class="status-text">
+          <strong>2030 — 統合仕上げ</strong>
+          家全体がAI。「察する暮らし」を完成させる。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Connect -->
+  <section class="connect">
+    <div class="connect-divider"></div>
+    <h2>凪はまだ育つ。</h2>
+    <p>一緒に育てる人を、探している。</p>
+    <div class="connect-name">あっきー</div>
+    <div class="connect-role">大学生 &nbsp;·&nbsp; ローカルAI × スマートホーム開発中</div>
+  </section>
+
+</div>
+</body>
+</html>
